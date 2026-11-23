@@ -435,7 +435,7 @@
       var moje = prace.filter(function(p){ return p.test === k.id; });
       var doOc = moje.filter(function(p){ return kl(p) && !wynik(p).gotowe; }).length;
       return '<div class="test' + (f.test === k.id ? ' akt' : '') + '" data-test="' + k.id + '">' +
-        '<span class="temat">' + esc(k.temat) + ' · ' + (k.typ === "gra" ? "gra" : k.typ === "quiz" ? "quiz" : k.typ === "ankieta" ? "ankieta" : "sprawdzian") + '</span>' +
+        '<span class="temat">' + esc(k.temat) + ' · ' + (k.typ === "gra" ? "gra" : k.typ === "quiz" ? "quiz" : k.typ === "ankieta" ? "ankieta" : k.typ === "kartkowka" ? "kartkówka" : "sprawdzian") + '</span>' +
         '<span class="nazwa">' + esc(k.nazwa) + '</span>' +
         '<span class="liczby">Prace: ' + moje.length + (doOc ? ' · do oceny: ' + doOc : '') + '</span>' +
         '<span class="akcje"><button data-qr="' + k.id + '">Kod QR</button><button data-podglad="' + k.id + '" title="Otwórz test tak, jak widzi go uczeń – bez wysyłania odpowiedzi">Podgląd</button>' + (k.druk ? '<button data-druk="' + k.id + '" title="Wersja papierowa (PDF)">Do druku</button>' : '') + przyciskPrzel(k.id) + '</span></div>';
