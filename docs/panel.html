@@ -207,6 +207,7 @@
   // Test może mieć warianty klucza (np. osobny dla każdego klubu): wtedy klucz.warianty[odpowiedź z pola klucz.pole].
   function kl(p){
     var k = TESTY[p.test] && TESTY[p.test].klucz;
+    if (k && k.losowanie) return p._klucz || (p._klucz = kluczLosowy(k.losowanie, p.odp._pytania || []));
     if (!k || !k.warianty) return k;
     return k.warianty[p.odp[k.pole]] || null;
   }
@@ -216,8 +217,32 @@
     var w = kl(p); return ' <span class="tag war">' + esc(w ? w.skrot : "?") + '</span>';
   }
   // Pierwszy wariant – do nazw zadań w widoku „Ocenianie po zadaniach” (id zadań są we wszystkich wariantach takie same).
+  // Klucz pracy z losowanym zestawem: jedna grupa automatyczna (1 pkt) na każde wylosowane pytanie.
+  function kluczLosowy(L, ids){
+    var auto = [];
+    ids.forEach(function(id, n){
+      var q = L.pytania[id]; if (!q) return;
+      var nazwa = "q" + id, g = {id: nazwa, tytul: "Pytanie " + (n + 1) + ": " + q.tytul, max: 1, pola: {}, etykiety: {}, opisy: {}};
+      if (q.typ === "match"){
+        q.lewe.forEach(function(l, k){
+          var f = nazwa + "_" + k, op = {};
+          q.prawe.forEach(function(o, j){ op[String(j)] = o; });
+          g.pola[f] = String(q.poprawne[k]); g.etykiety[f] = l; g.opisy[f] = op;
+        });
+        g.prog = [[q.lewe.length, 1]];
+      } else if (q.typ === "tf"){
+        g.pola[nazwa] = q.poprawna; g.etykiety[nazwa] = "odpowiedź"; g.opisy[nazwa] = {P: "prawda", F: "fałsz"}; g.prog = [[1, 1]];
+      } else {
+        var op2 = {}; q.opcje.forEach(function(o, j){ op2[String(j)] = o; });
+        g.pola[nazwa] = String(q.poprawna); g.etykiety[nazwa] = "odpowiedź"; g.opisy[nazwa] = op2; g.prog = [[1, 1]];
+      }
+      auto.push(g);
+    });
+    return {max: auto.length, auto: auto, otwarte: []};
+  }
   function kluczTestu(id){
     var k = TESTY[id] && TESTY[id].klucz;
+    if (k && k.losowanie) return {max: k.losowanie.liczba, auto: [], otwarte: []};
     return k && k.warianty ? k.warianty[Object.keys(k.warianty)[0]] : k;
   }
   // Zadanie z wieloma zaznaczeniami: sugestia = (trafione − błędne) / liczba pasujących.
