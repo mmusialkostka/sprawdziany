@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Od rozbicia dzielnicowego do Jagiellonów – trening</title>
+<style>
+  :root{--tlo:#f4efe6;--karta:#fffdf8;--tekst:#2b2622;--muted:#776d63;--akcent:#7a2e1e;--ok:#1e7a3c;--zle:#b3261e;--linia:#e2d8c8}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--tlo);color:var(--tekst);font:17px/1.5 "Segoe UI",Aptos,system-ui,sans-serif}
+  main{max-width:760px;margin:0 auto;padding:18px 16px 60px}
+  header h1{font:700 26px/1.2 Georgia,"Times New Roman",serif;margin:8px 0 2px;color:var(--akcent)}
+  header p{margin:0 0 14px;color:var(--muted);font-size:15px}
+  .panel{background:var(--karta);border:1px solid var(--linia);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+  .tematy{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+  .tematy label{border:1px solid var(--linia);border-radius:20px;padding:4px 12px;font-size:14px;cursor:pointer;user-select:none}
+  .tematy label:has(input:checked){background:var(--akcent);border-color:var(--akcent);color:#fff}
+  .tematy input{display:none}
+  button{font:inherit;border:0;border-radius:8px;padding:9px 16px;cursor:pointer;background:var(--akcent);color:#fff}
+  button.drugi{background:#e9e1d3;color:var(--tekst)}
+  button:disabled{opacity:.45;cursor:default}
+  .wiersz{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .licznik{display:flex;justify-content:space-between;font-size:14px;color:var(--muted);margin-bottom:6px}
+  .pasek{height:6px;background:#e9e1d3;border-radius:3px;overflow:hidden;margin-bottom:14px}
+  .pasek i{display:block;height:100%;background:var(--akcent);width:0;transition:width .3s}
+  .temat{display:inline-block;font-size:12px;color:var(--muted);border:1px solid var(--linia);border-radius:10px;padding:0 8px;margin-bottom:6px}
+  .pytanie{font-weight:600;margin:4px 0 12px}
+  .opcja{display:block;width:100%;text-align:left;background:#fff;color:var(--tekst);border:1px solid var(--linia);margin:6px 0;padding:10px 14px}
+  .opcja:hover:not(:disabled){border-color:var(--akcent)}
+  .opcja:disabled{opacity:.55} .opcja.dobra,.opcja.zla{opacity:1}
+  .opcja.dobra{border-color:var(--ok);background:#e8f4ec;color:var(--ok);font-weight:600}
+  .opcja.zla{border-color:var(--zle);background:#fbeceb;color:var(--zle)}
+  table{width:100%;border-collapse:collapse} td{padding:5px 4px;border-bottom:1px solid var(--linia);vertical-align:middle}
+  select{font:inherit;font-size:15px;width:100%;padding:6px;border-radius:6px;border:1px solid #bbb;background:#fff}
+  select.dobra{border-color:var(--ok);background:#e8f4ec} select.zla{border-color:var(--zle);background:#fbeceb}
+  .popr{font-size:13px;color:var(--ok)}
+  .werdykt{margin:12px 0 0;font-weight:600} .werdykt.ok{color:var(--ok)} .werdykt.zle{color:var(--zle)}
+  .dalej{margin-top:14px}
+  .wynik{text-align:center} .wynik b{font-size:40px;color:var(--akcent);display:block}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Od rozbicia dzielnicowego do Jagiellonów</h1>
+    <p>Historia, klasa 2, poziom podstawowy · trening: wynik nie jest nigdzie wysyłany</p>
+  </header>
+
+  <section class="panel" id="start">
+    <div><b>Wybierz tematy</b> (domyślnie wszystkie):</div>
+    <div class="tematy" id="tematy"></div>
+    <div class="wiersz">
+      <button id="btn-start">Zacznij trening</button>
+      <label style="font-size:14px"><input type="checkbox" id="mieszaj" checked> losowa kolejność pytań</label>
+    </div>
+  </section>
+
+  <section id="quiz" hidden>
+    <div class="licznik"><span id="nr"></span><span id="pkt"></span></div>
+    <div class="pasek"><i id="postep"></i></div>
+    <div class="panel" id="karta"></div>
+  </section>
+
+  <section class="panel wynik" id="koniec" hidden>
+    <p>Twój wynik</p><b id="wynik"></b><p id="opis"></p>
+    <div class="wiersz" style="justify-content:center">
+      <button id="btn-bledy">Powtórz błędne</button>
+      <button class="drugi" id="btn-od-nowa">Od nowa</button>
+    </div>
+  </section>
+</main>
+<script>
+var DANE = [{"temat": "Polska dzielnicowa", "pytania": [{"t": "a", "q": "Śmierć którego władcy w 1138 r. rozpoczęła okres rozbicia dzielnicowego?", "o": ["Bolesława Krzywoustego", "Bolesława Chrobrego", "Kazimierza Odnowiciela", "Mieszka II"]}, {"t": "a", "q": "Zasada, według której najstarszy z rodu Piastów sprawował władzę zwierzchnią i rządził dzielnicą krakowską, to zasada:", "o": ["senioratu", "pryncypatu dziedzicznego", "elekcji", "legitymizmu"]}, {"t": "a", "q": "Co uzyskał Kazimierz II Sprawiedliwy na zjeździe w Łęczycy w 1180 r.?", "o": ["zgodę na dziedziczenie dzielnicy krakowskiej przez swoich synów", "koronę królewską od papieża", "zwierzchnictwo nad Pomorzem Gdańskim", "pomoc rycerzy zakonnych w walce z Prusami"]}, {"t": "a", "q": "Który książę został zamordowany w 1227 r. w Gąsawie?", "o": ["Leszek Biały", "Henryk Brodaty", "Konrad Mazowiecki", "Mieszko III Stary"]}, {"t": "a", "q": "Kto sprowadził Krzyżaków do Polski w 1226 r.?", "o": ["Konrad Mazowiecki", "Henryk Brodaty", "Leszek Biały", "Kazimierz Sprawiedliwy"]}, {"t": "a", "q": "W jakim celu sprowadzono Krzyżaków?", "o": ["do walki z pogańskimi Prusami najeżdżającymi Mazowsze", "do obrony Śląska przed Mongołami", "do budowy zamków na Pomorzu Gdańskim", "do chrystianizacji Litwy na prośbę papieża"]}, {"t": "a", "q": "Jaką ziemię Konrad Mazowiecki przekazał Krzyżakom?", "o": ["ziemię chełmińską", "ziemię sandomierską", "ziemię lubuską", "ziemię dobrzyńską i Kujawy"]}, {"t": "a", "q": "Jak nazywa się dokument cesarza Fryderyka II, który zapewniał Krzyżakom ziemię chełmińską i ziemie podbite w Prusach?", "o": ["Złota bulla z Rimini", "bulla gnieźnieńska", "Dagome iudex", "przywilej koszycki"]}, {"t": "a", "q": "Z kim walczyło rycerstwo Henryka II Pobożnego pod Legnicą w 1241 r.?", "o": ["z Mongołami (Tatarami)", "z Krzyżakami", "z Czechami", "z Prusami"]}, {"t": "pf", "q": "Henryk II Pobożny zwyciężył w bitwie pod Legnicą i zatrzymał najazd.", "ok": false}, {"t": "pf", "q": "Henryk Brodaty był księciem śląskim, który zdobył władzę także w Krakowie i części Wielkopolski.", "ok": true}, {"t": "d", "q": "Dopasuj księcia do opisu.", "p": [["Leszek Biały", "zginął w Gąsawie w 1227 r."], ["Konrad Mazowiecki", "sprowadził Krzyżaków"], ["Henryk II Pobożny", "poległ pod Legnicą"], ["Kazimierz II Sprawiedliwy", "zjazd w Łęczycy w 1180 r."]]}, {"t": "a", "q": "Na jakim prawie lokowano większość miast w Polsce dzielnicowej?", "o": ["na prawie niemieckim (np. magdeburskim)", "na prawie polskim", "na prawie rzymskim", "na prawie kanonicznym"]}, {"t": "a", "q": "Czym była wolnizna?", "o": ["okresem, w którym osadnicy byli zwolnieni z czynszu i innych opłat", "ziemią należącą do Kościoła", "prawem chłopa do opuszczenia wsi", "targiem, na którym nie płacono myta"]}, {"t": "a", "q": "Który budynek w centrum miasta lokacyjnego był siedzibą władz miejskich?", "o": ["ratusz", "kościół farny", "zamek", "sukiennice"]}]}, {"temat": "Odbudowa Królestwa Polskiego", "pytania": [{"t": "a", "q": "Kult którego świętego stał się symbolem zjednoczenia Polski (legenda o zrośnięciu poćwiartowanego ciała)?", "o": ["św. Stanisława", "św. Wojciecha", "św. Floriana", "św. Jadwigi"]}, {"t": "a", "q": "Który arcybiskup gnieźnieński wspierał zjednoczenie i koronował Przemysła II?", "o": ["Jakub Świnka", "Jan Łaski", "Zbigniew Oleśnicki", "Mikołaj Trąba"]}, {"t": "a", "q": "W którym roku Przemysł II koronował się na króla Polski?", "o": ["1295", "1300", "1306", "1320"]}, {"t": "pf", "q": "Przemysł II został zamordowany w Rogoźnie niecały rok po koronacji.", "ok": true}, {"t": "a", "q": "Który książę śląski, pretendent do zjednoczenia Polski, zmarł w 1290 r.?", "o": ["Henryk IV Prawy", "Henryk Brodaty", "Henryk II Pobożny", "Bolesław Rogatka"]}, {"t": "a", "q": "Jakiego państwa władcą był Wacław II, koronowany na króla Polski w 1300 r.?", "o": ["Czech", "Węgier", "Brandenburgii", "Austrii"]}, {"t": "pf", "q": "Po zamordowaniu Wacława III w 1306 r. Władysław Łokietek mógł ponownie walczyć o władzę w Polsce.", "ok": true}, {"t": "a", "q": "Jaką dzielnicę zajęli Krzyżacy w latach 1308–1309?", "o": ["Pomorze Gdańskie", "Kujawy", "Mazowsze", "Wielkopolskę"]}, {"t": "a", "q": "Gdzie 20 stycznia 1320 r. odbyła się koronacja Władysława Łokietka?", "o": ["w Krakowie", "w Gnieźnie", "w Poznaniu", "w Płocku"]}, {"t": "pf", "q": "W chwili koronacji w 1320 r. Łokietek panował nad Śląskiem, Mazowszem i Pomorzem Gdańskim.", "ok": false}, {"t": "k", "q": "Ułóż wydarzenia w kolejności chronologicznej.", "o": ["koronacja Przemysła II", "koronacja Wacława II", "utrata Pomorza Gdańskiego na rzecz Krzyżaków", "koronacja Władysława Łokietka"]}, {"t": "a", "q": "Dlaczego kupcy i mieszczanie popierali zjednoczenie kraju?", "o": ["bo na granicy każdej dzielnicy płacili cła, co utrudniało handel", "bo chcieli wybierać króla", "bo zjednoczenie zwalniało ich ze wszystkich podatków", "bo chcieli zawrzeć sojusz z Krzyżakami"]}]}, {"temat": "Kazimierz Wielki", "pytania": [{"t": "a", "q": "Z kim walczyły wojska Łokietka w bitwie pod Płowcami w 1331 r.?", "o": ["z Krzyżakami", "z Czechami", "z Litwinami", "z Tatarami"]}, {"t": "a", "q": "W którym roku zmarł Władysław Łokietek, a tron objął Kazimierz Wielki?", "o": ["1333", "1320", "1343", "1370"]}, {"t": "a", "q": "Co Polska odzyskała na mocy pokoju w Kaliszu (1343)?", "o": ["Kujawy i ziemię dobrzyńską", "Pomorze Gdańskie", "ziemię chełmińską i Malbork", "Śląsk"]}, {"t": "pf", "q": "Na mocy pokoju w Kaliszu Polska odzyskała Pomorze Gdańskie.", "ok": false}, {"t": "a", "q": "Z kim Kazimierz Wielki porozumiał się, by usunąć pretensje do tronu polskiego (kosztem zrzeczenia się Śląska)?", "o": ["z Janem Luksemburskim, królem Czech", "z Ludwikiem Węgierskim", "z wielkim mistrzem krzyżackim", "z cesarzem Fryderykiem II"]}, {"t": "a", "q": "Jaką krainę na wschodzie przyłączył do Polski Kazimierz Wielki?", "o": ["Ruś Halicką", "Żmudź", "Podlasie", "Inflanty"]}, {"t": "d", "q": "Dopasuj pojęcie do wyjaśnienia.", "p": [["myto", "opłata za przejazd drogą, mostem lub groblą"], ["prawo składu", "obowiązek wystawienia towarów na sprzedaż w danym mieście"], ["przymus drożny", "obowiązek korzystania z wyznaczonych dróg handlowych"], ["przywilej", "dokument nadający komuś szczególne prawa"]]}, {"t": "a", "q": "Z czego pochodziły duże dochody skarbu Kazimierza Wielkiego?", "o": ["z kopalń soli w Wieliczce i Bochni", "z kopalń złota na Mazowszu", "z handlu niewolnikami", "z ceł na Pomorzu Gdańskim"]}, {"t": "a", "q": "Który zamek NIE należy do Szlaku Orlich Gniazd?", "o": ["Malbork", "Ogrodzieniec", "Olsztyn", "Będzin"]}, {"t": "a", "q": "W którym roku Kazimierz Wielki założył Akademię Krakowską?", "o": ["1364", "1343", "1370", "1410"]}, {"t": "pf", "q": "Miasto Kazimierz pod Krakowem otrzymało nazwę od imienia króla.", "ok": true}, {"t": "k", "q": "Ułóż wydarzenia w kolejności chronologicznej.", "o": ["bitwa pod Płowcami", "śmierć Władysława Łokietka", "pokój w Kaliszu", "założenie Akademii Krakowskiej"]}]}, {"temat": "Od Andegawenów do Jagiellonów", "pytania": [{"t": "a", "q": "Kto objął tron polski po śmierci Kazimierza Wielkiego w 1370 r.?", "o": ["Ludwik Węgierski", "Władysław Jagiełło", "Kazimierz IV Słupski", "Jan Luksemburski"]}, {"t": "a", "q": "Jak Ludwik Węgierski był spokrewniony z Kazimierzem Wielkim?", "o": ["był synem jego siostry Elżbiety", "był jego synem", "był jego bratem", "był mężem jego córki"]}, {"t": "pf", "q": "Kazimierz Wielki był ostatnim królem z dynastii Piastów.", "ok": true}, {"t": "pf", "q": "W imieniu Ludwika Węgierskiego w Polsce rządziła przez lata jego matka Elżbieta Łokietkówna.", "ok": true}, {"t": "a", "q": "W którym roku Ludwik Węgierski wydał przywilej koszycki?", "o": ["1374", "1370", "1385", "1399"]}, {"t": "a", "q": "Co szlachta uzyskała w przywileju koszyckim?", "o": ["zwolnienie z większości podatków", "prawo wyboru króla przez całą szlachtę", "zakaz zakładania nowych miast", "prawo do wypowiadania wojny"]}, {"t": "a", "q": "Co Ludwik Węgierski otrzymał w zamian za przywilej koszycki?", "o": ["zgodę szlachty na objęcie tronu przez jedną z jego córek", "pomoc w wojnie z Krzyżakami", "przyłączenie Rusi Halickiej", "koronę cesarską"]}, {"t": "a", "q": "Która z córek Ludwika Węgierskiego została koronowana w Krakowie w 1384 r.?", "o": ["Jadwiga", "Maria", "Katarzyna", "Elżbieta"]}, {"t": "a", "q": "W którym roku zawarto unię w Krewie?", "o": ["1385", "1374", "1410", "1569"]}, {"t": "a", "q": "Kim był Jagiełło przed ślubem z Jadwigą?", "o": ["wielkim księciem litewskim", "królem Węgier", "wielkim mistrzem zakonu", "księciem mazowieckim"]}, {"t": "a", "q": "Co Jagiełło obiecał w Krewie?", "o": ["przyjęcie chrztu przez siebie i Litwinów", "oddanie Litwy Krzyżakom", "zrzeczenie się Wilna na rzecz Polski", "przeniesienie stolicy Polski do Wilna"]}, {"t": "pf", "q": "Jadwiga zmarła w 1399 r., niedługo po urodzeniu jedynego dziecka, córki Elżbiety.", "ok": true}, {"t": "k", "q": "Ułóż wydarzenia w kolejności chronologicznej.", "o": ["śmierć Kazimierza Wielkiego", "przywilej koszycki", "unia w Krewie", "śmierć królowej Jadwigi"]}, {"t": "d", "q": "Dopasuj postać do opisu.", "p": [["Ludwik Węgierski", "wydał przywilej koszycki"], ["Jadwiga Andegaweńska", "koronowana na króla Polski w 1384 r."], ["Władysław Jagiełło", "zawarł unię w Krewie"], ["Elżbieta Łokietkówna", "siostra Kazimierza Wielkiego, matka Ludwika"]]}]}, {"temat": "Wielka wojna z zakonem krzyżackim", "pytania": [{"t": "a", "q": "Kto był wielkim mistrzem zakonu krzyżackiego w czasie wielkiej wojny?", "o": ["Ulrich von Jungingen", "Konrad von Jungingen", "Hermann von Salza", "Ludwik von Erlichshausen"]}, {"t": "a", "q": "W którym roku zakon wypowiedział wojnę Polsce i Litwie?", "o": ["1409", "1410", "1411", "1414"]}, {"t": "a", "q": "Kiedy rozegrała się bitwa pod Grunwaldem?", "o": ["15 lipca 1410 r.", "27 września 1331 r.", "1 lutego 1411 r.", "10 listopada 1444 r."]}, {"t": "a", "q": "Która ziemia była głównym przedmiotem sporu między Litwą a zakonem?", "o": ["Żmudź", "Kurlandia", "Inflanty", "Podole"]}, {"t": "a", "q": "Kto dowodził wojskami litewskimi pod Grunwaldem?", "o": ["wielki książę Witold", "książę Kiejstut", "Zbigniew Oleśnicki", "Zawisza Czarny"]}, {"t": "pf", "q": "Po zwycięstwie pod Grunwaldem wojska polsko-litewskie zdobyły Malbork.", "ok": false}, {"t": "a", "q": "Co ustalono w pierwszym pokoju toruńskim (1411)?", "o": ["Litwa odzyskała Żmudź, a Polska ziemię dobrzyńską", "Polska odzyskała Pomorze Gdańskie", "zakon stał się lennem Polski", "Krzyżacy otrzymali Kujawy"]}, {"t": "a", "q": "Gdzie w latach 1414–1418 Polacy przedstawiali swoje racje w sporze z zakonem?", "o": ["na soborze w Konstancji", "na zjeździe w Łęczycy", "w Rzymie na koronacji cesarza", "na zjeździe w Krewie"]}, {"t": "a", "q": "Który polski uczony bronił na soborze w Konstancji prawa pogan do własnych państw?", "o": ["Paweł Włodkowic", "Mikołaj Kopernik", "Jan Długosz", "Jakub Świnka"]}, {"t": "a", "q": "Gdzie znajdowała się stolica państwa zakonu krzyżackiego?", "o": ["w Malborku", "w Toruniu", "w Królewcu", "w Gdańsku"]}, {"t": "d", "q": "Dopasuj datę do wydarzenia.", "p": [["1226", "sprowadzenie Krzyżaków"], ["1331", "bitwa pod Płowcami"], ["1410", "bitwa pod Grunwaldem"], ["1411", "pierwszy pokój toruński"]]}]}, {"temat": "Rządy Kazimierza Jagiellończyka", "pytania": [{"t": "a", "q": "Co oznacza zasada neminem captivabimus nisi iure victum z przywileju jedlneńsko-krakowskiego?", "o": ["nikt nie może zostać uwięziony bez wyroku sądu", "nikt nie może zostać królem bez zgody szlachty", "nikt nie płaci podatków bez zgody sejmu", "nikt nie może zostać szlachcicem bez zgody króla"]}, {"t": "a", "q": "Który syn Jagiełły został królem Węgier w 1440 r.?", "o": ["Władysław III", "Kazimierz Jagiellończyk", "Jan Olbracht", "Zygmunt Stary"]}, {"t": "a", "q": "Z kim walczył Władysław III w bitwie pod Warną w 1444 r.?", "o": ["z Turkami", "z Krzyżakami", "z Moskwą", "z Tatarami krymskimi"]}, {"t": "a", "q": "W którym roku Kazimierz Jagiellończyk został królem Polski?", "o": ["1447", "1434", "1444", "1454"]}, {"t": "a", "q": "Czym był Związek Pruski?", "o": ["organizacją szlachty i miast pruskich przeciwnych władzy zakonu", "sojuszem Krzyżaków z Brandenburgią", "związkiem miast hanzeatyckich", "radą przy wielkim mistrzu"]}, {"t": "a", "q": "Kto w imieniu Związku Pruskiego zwrócił się do Kazimierza Jagiellończyka o przyłączenie Prus do Polski?", "o": ["Jan Bażyński", "Paweł Włodkowic", "Zbigniew Oleśnicki", "Ulrich von Jungingen"]}, {"t": "a", "q": "Co wydarzyło się 6 marca 1454 r.?", "o": ["Kazimierz Jagiellończyk inkorporował Prusy do Polski", "rozegrano bitwę pod Grunwaldem", "zawarto II pokój toruński", "zmarł Władysław Jagiełło"]}, {"t": "a", "q": "Ile lat trwała wojna z zakonem rozpoczęta w 1454 r.?", "o": ["13", "30", "100", "7"]}, {"t": "a", "q": "W jaki sposób Polacy zdobyli Malbork w 1457 r.?", "o": ["odkupili go od nieopłaconych żołnierzy zaciężnych zakonu", "zdobyli go szturmem", "otrzymali go w spadku", "oddał go wielki mistrz w zamian za pokój"]}, {"t": "a", "q": "Jakie ziemie Polska odzyskała w II pokoju toruńskim (1466)?", "o": ["Pomorze Gdańskie, ziemię chełmińską, Malbork i Warmię", "Kujawy i ziemię dobrzyńską", "Żmudź i Kurlandię", "Śląsk"]}, {"t": "pf", "q": "Po II pokoju toruńskim wielki mistrz krzyżacki musiał składać przysięgę wierności królowi Polski.", "ok": true}, {"t": "k", "q": "Ułóż wydarzenia w kolejności chronologicznej.", "o": ["śmierć Władysława Jagiełły", "bitwa pod Warną", "inkorporacja Prus", "II pokój toruński"]}]}];
+var $ = function(id){ return document.getElementById(id); };
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+function mieszaj(a){ a = a.slice(); for (var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+
+var WSZYSTKIE = [];
+DANE.forEach(function(g, ti){
+  $("tematy").insertAdjacentHTML("beforeend", '<label><input type="checkbox" value="' + ti + '" checked>' + esc(g.temat) + ' (' + g.pytania.length + ')</label>');
+  g.pytania.forEach(function(p){ WSZYSTKIE.push({p: p, temat: g.temat, tm: ti}); });
+});
+
+var lista = [], i = 0, dobre = 0, bledne = [];
+function start(pula){
+  lista = $("mieszaj").checked ? mieszaj(pula) : pula.slice();
+  i = 0; dobre = 0; bledne = [];
+  $("start").hidden = true; $("koniec").hidden = true; $("quiz").hidden = false;
+  pokaz();
+}
+$("btn-start").onclick = function(){
+  var tm = [].map.call(document.querySelectorAll("#tematy input:checked"), function(x){ return +x.value; });
+  if (!tm.length) { alert("Zaznacz przynajmniej jeden temat."); return; }
+  start(WSZYSTKIE.filter(function(e){ return tm.indexOf(e.tm) >= 0; }));
+};
+$("btn-bledy").onclick = function(){ start(bledne); };
+$("btn-od-nowa").onclick = function(){ $("koniec").hidden = true; $("quiz").hidden = true; $("start").hidden = false; scrollTo(0, 0); };
+
+function pokaz(){
+  var e = lista[i], p = e.p, h = '<span class="temat">' + esc(e.temat) + '</span>';
+  $("nr").textContent = "Pytanie " + (i + 1) + " z " + lista.length;
+  $("pkt").textContent = "Dobrze: " + dobre;
+  $("postep").style.width = (i / lista.length * 100) + "%";
+  if (p.t === "a" || p.t === "pf"){
+    var opcje = p.t === "pf" ? ["prawda", "fałsz"] : mieszaj(p.o), ok = p.t === "pf" ? (p.ok ? "prawda" : "fałsz") : p.o[0];
+    h += '<div class="pytanie">' + (p.t === "pf" ? "Prawda czy fałsz? " : "") + esc(p.q) + '</div>';
+    opcje.forEach(function(o){ h += '<button class="opcja" data-o="' + esc(o) + '">' + esc(o) + '</button>'; });
+    h += '<div class="werdykt" id="werdykt"></div><button class="dalej" id="dalej" hidden>Dalej →</button>';
+    $("karta").innerHTML = h;
+    [].forEach.call(document.querySelectorAll(".opcja"), function(b){
+      b.onclick = function(){
+        var trafione = b.dataset.o === ok;
+        [].forEach.call(document.querySelectorAll(".opcja"), function(x){ x.disabled = true; if (x.dataset.o === ok) x.classList.add("dobra"); });
+        if (!trafione) b.classList.add("zla");
+        ocen(trafione);
+      };
+    });
+  } else {
+    var kol = p.t === "k", lewe = kol ? mieszaj(p.o) : p.p.map(function(x){ return x[0]; });
+    var prawe = kol ? ["1. (najwcześniej)", "2.", "3.", "4. (najpóźniej)"] : mieszaj(p.p.map(function(x){ return x[1]; }));
+    var dobreOdp = lewe.map(function(l){ return kol ? prawe[p.o.indexOf(l)] : p.p.filter(function(x){ return x[0] === l; })[0][1]; });
+    h += '<div class="pytanie">' + (kol ? "Ułóż wydarzenia w kolejności chronologicznej: przy każdym wybierz jego miejsce." : esc(p.q)) + '</div><table>';
+    lewe.forEach(function(l, k){
+      h += '<tr><td style="width:45%">' + esc(l) + '</td><td><select data-k="' + k + '"><option value=""></option>' +
+        prawe.map(function(o){ return '<option>' + esc(o) + '</option>'; }).join("") + '</select><div class="popr" hidden></div></td></tr>';
+    });
+    h += '</table><button class="dalej" id="sprawdz">Sprawdź</button><div class="werdykt" id="werdykt"></div><button class="dalej" id="dalej" hidden>Dalej →</button>';
+    $("karta").innerHTML = h;
+    $("sprawdz").onclick = function(){
+      var sel = document.querySelectorAll("#karta select"), wszystko = true;
+      if ([].some.call(sel, function(s){ return !s.value; })) { alert("Uzupełnij wszystkie pola."); return; }
+      [].forEach.call(sel, function(s){
+        var k = +s.dataset.k, tak = s.value === dobreOdp[k];
+        s.disabled = true; s.classList.add(tak ? "dobra" : "zla"); if (!tak){ wszystko = false; var d = s.nextElementSibling; d.hidden = false; d.textContent = "Poprawnie: " + dobreOdp[k]; }
+      });
+      $("sprawdz").hidden = true; ocen(wszystko);
+    };
+  }
+}
+function ocen(trafione){
+  if (trafione) dobre++; else bledne.push(lista[i]);
+  var w = $("werdykt"); w.className = "werdykt " + (trafione ? "ok" : "zle"); w.textContent = trafione ? "Dobrze!" : "Niestety, źle.";
+  $("pkt").textContent = "Dobrze: " + dobre;
+  var d = $("dalej"); d.hidden = false; d.textContent = i + 1 < lista.length ? "Dalej →" : "Zobacz wynik"; d.focus();
+  d.onclick = function(){ i++; if (i < lista.length) pokaz(); else koniec(); };
+}
+function koniec(){
+  $("quiz").hidden = true; $("koniec").hidden = false;
+  var proc = Math.round(dobre / lista.length * 100);
+  $("wynik").textContent = dobre + " / " + lista.length;
+  $("opis").textContent = proc + "% poprawnych odpowiedzi. " + (bledne.length ? "Możesz powtórzyć tylko te pytania, w których był błąd." : "Bezbłędnie, gratulacje!");
+  $("btn-bledy").hidden = !bledne.length;
+  scrollTo(0, 0);
+}
+</script>
+</body>
+</html>
