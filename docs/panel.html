@@ -102,6 +102,14 @@
   .nawig{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 
   /* kod QR na rzutnik */
+  #losdruk{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+  #losdruk[hidden]{display:none}
+  #losdruk .okno{background:#fff;border-radius:10px;max-width:440px;width:100%;padding:20px 22px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+  #losdruk h2{margin:0 0 4px;font-size:19px} #losdruk .pod{margin:0 0 14px;color:#666;font-size:14px}
+  #losdruk label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0}
+  #losdruk input[type=number]{width:80px;font:inherit;padding:4px 6px}
+  #losdruk .uwaga{font-size:13px;color:#666;margin:4px 0 0}
+  #losdruk .przyciski{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
   #qr{position:fixed;inset:0;z-index:50;background:#141414;color:#f2efe8;display:flex;flex-direction:column;align-items:center;justify-content:center;
     gap:2.2vh;padding:3vh 16px;text-align:center}
   #qr .temat{font-size:clamp(16px,2.6vh,28px);color:#c9c2b4;margin:0}
@@ -159,6 +167,19 @@
     </div>
     <div class="karta" id="widok" style="border-top-left-radius:0"></div>
     <p class="komunikat" id="kom"></p>
+  </div>
+</div>
+
+<div id="losdruk" hidden role="dialog" aria-modal="true" aria-labelledby="ld-tytul">
+  <div class="okno">
+    <h2 id="ld-tytul">Druk losowych pytań</h2>
+    <p class="pod" id="ld-test"></p>
+    <label>Liczba pytań w zestawie <input type="number" id="ld-liczba" min="1"></label>
+    <label>Liczba różnych zestawów <input type="number" id="ld-zestawy" min="1" max="60" value="1"></label>
+    <label>Kolejne zestawy oznacz literami (A, B, C…) <input type="checkbox" id="ld-litery" checked></label>
+    <label>Dołącz klucz odpowiedzi (na końcu) <input type="checkbox" id="ld-klucz" checked></label>
+    <p class="uwaga" id="ld-uwaga"></p>
+    <div class="przyciski"><button id="ld-anuluj">Anuluj</button><button class="glowny" id="ld-drukuj">Przygotuj wydruk</button></div>
   </div>
 </div>
 
@@ -361,6 +382,83 @@
       .then(function(){ przycisk.disabled = false; });
   }
 
+  // ---------- druk losowych zestawów (quizy z pulą pytań) ----------
+  var ldTest = null;
+  function pulaLos(id){ var L = TESTY[id].klucz.losowanie; return Object.keys(L.pytania).map(function(k){ return Object.assign({id: k}, L.pytania[k]); }); }
+  function oknoLosDruku(id){
+    ldTest = id; var L = TESTY[id].klucz.losowanie, pula = pulaLos(id), k = kat(id);
+    var tem = Array.from(new Set(pula.map(function(q){ return q.temat || ""; }))).filter(Boolean);
+    $("ld-test").textContent = k.temat + " – " + k.nazwa;
+    $("ld-liczba").value = L.liczba; $("ld-liczba").max = pula.length;
+    $("ld-uwaga").textContent = "W puli jest " + pula.length + " pytań" + (tem.length > 1 ? " z " + tem.length + " tematów – losowanie po równo z każdego tematu." : ".") + " Każdy zestaw losuje się osobno.";
+    $("losdruk").hidden = false; $("ld-liczba").focus();
+  }
+  $("ld-anuluj").onclick = function(){ $("losdruk").hidden = true; };
+  $("losdruk").addEventListener("keydown", function(e){ if (e.key === "Escape") $("losdruk").hidden = true; });
+  function mieszajLos(a){ a = a.slice(); for (var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+  function losujZestaw(pula, n){
+    var grupy = {}, kol = [];
+    pula.forEach(function(q){ var t = q.temat || ""; if (!grupy[t]){ grupy[t] = []; kol.push(t); } grupy[t].push(q); });
+    var ile = Math.floor(n / kol.length), reszta = n - ile * kol.length, dod = mieszajLos(kol).slice(0, reszta), wynik = [], zostale = [];
+    kol.forEach(function(t){ var g = mieszajLos(grupy[t]), m = ile + (dod.indexOf(t) >= 0 ? 1 : 0); wynik = wynik.concat(g.slice(0, m)); zostale = zostale.concat(g.slice(m)); });
+    // gdy temat ma za mało pytań, brakujące dobieramy z pozostałych
+    if (wynik.length < n) wynik = wynik.concat(mieszajLos(zostale).slice(0, n - wynik.length));
+    return wynik;
+  }
+  var LIT = "ABCDEFGH";
+  function trescLos(q){ return q.tresc || (/^Kolejność: /.test(q.tytul) ? "Ułóż wydarzenia w kolejności chronologicznej. Wpisz w kratki numery od 1 (najwcześniej) do " + q.lewe.length + " (najpóźniej)." : q.tytul); }
+  function kolejnoscLos(q){ return q.prawe && /^1\./.test(q.prawe[0]); }
+  function pytanieDruk(q, nr){
+    var h = '<div class="pyt"><p class="tr"><b>' + nr + '.</b> ', i;
+    if (q.typ === "tf") return h + esc(q.tytul) + '</p><p class="pf"><span>☐ prawda</span><span>☐ fałsz</span></p></div>';
+    if (q.typ === "match" && kolejnoscLos(q)) return h + esc(trescLos(q)) + '</p><ul class="kol">' + q.lewe.map(function(l){ return '<li><span class="kr"></span>' + esc(l) + '</li>'; }).join("") + '</ul></div>';
+    if (q.typ === "match") return h + esc(trescLos(q)) + ' Wpisz właściwe litery.</p><table class="dop"><tr><td>' +
+      q.lewe.map(function(l){ return '<div class="w"><span class="kr"></span>' + esc(l) + '</div>'; }).join("") + '</td><td>' +
+      q.prawe.map(function(p, j){ return '<div class="w"><b>' + LIT[j] + '.</b> ' + esc(p) + '</div>'; }).join("") + '</td></tr></table></div>';
+    return h + esc(trescLos(q)) + '</p><ol class="abcd">' + q.opcje.map(function(o, j){ return '<li><b>' + LIT[j] + '.</b> ' + esc(o) + '</li>'; }).join("") + '</ol></div>';
+  }
+  function odpDruk(q){
+    if (q.typ === "tf") return q.poprawna === "P" ? "prawda" : "fałsz";
+    if (q.typ === "match" && kolejnoscLos(q)) return q.lewe.map(function(l, k){ return (q.poprawne[k] + 1) + " – " + l; }).sort().join("; ");
+    if (q.typ === "match") return q.lewe.map(function(l, k){ return l + " – " + LIT[q.poprawne[k]]; }).join("; ");
+    return LIT[q.poprawna] + " (" + q.opcje[q.poprawna] + ")";
+  }
+  $("ld-drukuj").onclick = function(){
+    var pula = pulaLos(ldTest), n = Math.max(1, Math.min(pula.length, +$("ld-liczba").value || 1));
+    var z = Math.max(1, Math.min(60, +$("ld-zestawy").value || 1)), litery = $("ld-litery").checked, zKluczem = $("ld-klucz").checked;
+    var k = kat(ldTest), zestawy = [];
+    for (var s = 0; s < z; s++) zestawy.push(losujZestaw(pula, n));
+    var nazwaZ = function(s){ return z === 1 ? "" : (litery && z <= 26 ? "Zestaw " + String.fromCharCode(65 + s) : "Zestaw " + (s + 1)); };
+    var html = '<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><title>' + esc(k.temat) + ' – wydruk</title><style>' +
+      '@page{size:A4;margin:14mm 15mm}body{font:11pt/1.35 Cambria,Georgia,"Times New Roman",serif;color:#000;margin:0}' +
+      '.arkusz{break-after:page}.arkusz:last-child{break-after:auto}' +
+      '.gl{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1.5pt solid #000;padding-bottom:4pt;margin-bottom:8pt}' +
+      '.gl h1{font-size:14pt;margin:0}.gl .zest{font-size:12pt;font-weight:700;border:1.2pt solid #000;padding:2pt 8pt}' +
+      '.dane{display:flex;gap:14pt;margin:0 0 10pt;font-size:10.5pt}.dane span{flex:1;border-bottom:.6pt dotted #000;padding-top:10pt}.dane span.k{flex:none;width:70pt}.dane span.p{flex:none;width:80pt;text-align:right}' +
+      '.pyt{break-inside:avoid;margin:0 0 8pt}.tr{margin:0 0 3pt}.abcd{list-style:none;margin:0;padding:0 0 0 16pt;columns:2;column-gap:14pt}.abcd li{break-inside:avoid;margin:0 0 1pt}' +
+      '.pf{margin:0;padding-left:16pt}.pf span{margin-right:24pt}.kol{list-style:none;margin:0;padding-left:16pt}.kol li{margin:2pt 0}' +
+      '.kr{display:inline-block;width:14pt;height:12pt;border:.8pt solid #000;margin-right:6pt;vertical-align:-2pt}' +
+      'table.dop{border-collapse:collapse;margin-left:16pt;width:calc(100% - 16pt)}table.dop td{vertical-align:top;width:50%;padding-right:10pt}.w{margin:2pt 0}' +
+      '.klucz h2{font-size:13pt;margin:0 0 6pt}.klucz h3{font-size:11pt;margin:10pt 0 3pt}.klucz ol{margin:0;padding-left:22pt;font-size:10pt}' +
+      '@media screen{body{background:#eee}.arkusz{background:#fff;max-width:180mm;margin:12px auto;padding:14mm 15mm;box-shadow:0 1px 6px rgba(0,0,0,.2)}}' +
+      '</style></head><body>';
+    zestawy.forEach(function(zs, s){
+      html += '<section class="arkusz"><div class="gl"><h1>' + esc(k.temat) + '</h1>' + (nazwaZ(s) ? '<span class="zest">' + nazwaZ(s) + '</span>' : '') + '</div>' +
+        '<div class="dane"><span>Imię i nazwisko:</span><span class="k">Klasa:</span><span class="p">Punkty: ____ / ' + n + '</span></div>' +
+        zs.map(function(q, i){ return pytanieDruk(q, i + 1); }).join("") + '</section>';
+    });
+    if (zKluczem){
+      html += '<section class="arkusz klucz"><h2>Klucz odpowiedzi – ' + esc(k.temat) + '</h2>' + zestawy.map(function(zs, s){
+        return (nazwaZ(s) ? '<h3>' + nazwaZ(s) + '</h3>' : '') + '<ol>' + zs.map(function(q){ return '<li>' + esc(odpDruk(q)) + '</li>'; }).join("") + '</ol>';
+      }).join("") + '</section>';
+    }
+    html += '<script>window.onload=function(){setTimeout(function(){window.print();},300);};<\/script></body></html>';
+    var w = window.open("", "_blank");
+    if (!w){ komunikat("Przeglądarka zablokowała nowe okno – zezwól na wyskakujące okna dla tej strony.", true); return; }
+    w.document.open(); w.document.write(html); w.document.close();
+    $("losdruk").hidden = true;
+  };
+
   // ---------- kod QR ----------
   function pokazQr(id){ qrTest = id; rysujQr(); $("qr").hidden = false; $("qr-zamknij").focus(); }
   function rysujQr(){
@@ -463,7 +561,7 @@
         '<span class="temat">' + esc(k.temat) + ' · ' + (k.typ === "gra" ? "gra" : k.typ === "quiz" ? "quiz" : k.typ === "ankieta" ? "ankieta" : k.typ === "kartkowka" ? "kartkówka" : k.typ === "karta" ? "karta pracy" : "sprawdzian") + '</span>' +
         '<span class="nazwa">' + esc(k.nazwa) + '</span>' +
         '<span class="liczby">Prace: ' + moje.length + (doOc ? ' · do oceny: ' + doOc : '') + '</span>' +
-        '<span class="akcje"><button data-qr="' + k.id + '">Kod QR</button><button data-podglad="' + k.id + '" title="Otwórz test tak, jak widzi go uczeń – bez wysyłania odpowiedzi">Podgląd</button>' + (k.druk ? '<button data-druk="' + k.id + '" title="Wersja papierowa (PDF)">Do druku</button>' : '') + przyciskPrzel(k.id) + '</span></div>';
+        '<span class="akcje"><button data-qr="' + k.id + '">Kod QR</button><button data-podglad="' + k.id + '" title="Otwórz test tak, jak widzi go uczeń – bez wysyłania odpowiedzi">Podgląd</button>' + (k.druk ? '<button data-druk="' + k.id + '" title="Wersja papierowa (PDF)">Do druku</button>' : '') + (TESTY[k.id] && TESTY[k.id].klucz && TESTY[k.id].klucz.losowanie ? '<button data-losdruk="' + k.id + '" title="Wydruk losowych zestawów pytań z tej puli">Drukuj losowe</button>' : '') + przyciskPrzel(k.id) + '</span></div>';
     }).join("") || '<p class="pusta">' + (f.przedmiot && !testyPrzedmiotu().length ? 'Ten folder jest na razie pusty.' : 'Brak testów w tym temacie.') + '</p>';
     $("testy").querySelectorAll(".test").forEach(function(el){
       el.onclick = function(e){
@@ -475,6 +573,7 @@
     $("testy").querySelectorAll("[data-przel]").forEach(function(b){ b.onclick = function(){ przelacz(b.dataset.przel); }; });
     $("testy").querySelectorAll("[data-podglad]").forEach(function(b){ b.onclick = function(){ podglad(b.dataset.podglad); }; });
     $("testy").querySelectorAll("[data-druk]").forEach(function(b){ b.onclick = function(){ druk(b.dataset.druk, b); }; });
+    $("testy").querySelectorAll("[data-losdruk]").forEach(function(b){ b.onclick = function(){ oknoLosDruku(b.dataset.losdruk); }; });
   }
   function rysujFiltry(){
     var tt = testyTematu();
